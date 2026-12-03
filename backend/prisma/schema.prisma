@@ -1,0 +1,119 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+  FACULTY
+  PARENT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      Role     @default(STUDENT)
+  name      String
+  phone     String?
+  createdAt DateTime @default(now())
+  student   Student?
+  faculty   Faculty?
+}
+
+model Student {
+  id          String       @id @default(uuid())
+  userId      String       @unique
+  user        User         @relation(fields: [userId], references: [id])
+  rollNumber  String       @unique
+  department  String
+  semester    Int
+  cgpa        Float        @default(0)
+  currentLat  Float?
+  currentLng  Float?
+  lastSeen    DateTime?
+  enrollments Enrollment[]
+  attendance  Attendance[]
+  gpsLogs     GPSLog[]
+}
+
+model Faculty {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  department  String
+  designation String
+  courses     Course[]
+}
+
+model Course {
+  id          String       @id @default(uuid())
+  code        String       @unique
+  name        String
+  credits     Int
+  facultyId   String
+  faculty     Faculty      @relation(fields: [facultyId], references: [id])
+  enrollments Enrollment[]
+  assignments Assignment[]
+  materials   Material[]
+}
+
+model Enrollment {
+  id        String  @id @default(uuid())
+  studentId String
+  courseId  String
+  student   Student @relation(fields: [studentId], references: [id])
+  course    Course  @relation(fields: [courseId], references: [id])
+
+  @@unique([studentId, courseId])
+}
+
+model Attendance {
+  id        String           @id @default(uuid())
+  studentId String
+  courseId  String
+  date      DateTime         @default(now())
+  status    AttendanceStatus
+  lat       Float?
+  lng       Float?
+  student   Student          @relation(fields: [studentId], references: [id])
+}
+
+model Assignment {
+  id          String   @id @default(uuid())
+  courseId    String
+  title       String
+  description String
+  dueDate     DateTime
+  course      Course   @relation(fields: [courseId], references: [id])
+}
+
+model Material {
+  id       String @id @default(uuid())
+  courseId String
+  title    String
+  fileUrl  String
+  course   Course @relation(fields: [courseId], references: [id])
+}
+
+model GPSLog {
+  id        String   @id @default(uuid())
+  studentId String
+  lat       Float
+  lng       Float
+  accuracy  Float?
+  timestamp DateTime @default(now())
+  student   Student  @relation(fields: [studentId], references: [id])
+}
